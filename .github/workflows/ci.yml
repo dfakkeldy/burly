@@ -1,7 +1,11 @@
 name: CI
 
 on:
+  # Feature branches run on the PR merge ref. Use Run workflow for a standalone build.
   push:
+    branches: [main, weekly, nightly, 'release/**', 'tmp/**']
+    tags: ['**']
+  workflow_dispatch:
   pull_request:
     # `labeled` so adding the sim-acceptance label starts the simulator job
     # on a PR; the other three are the pull_request defaults.
@@ -14,7 +18,8 @@ concurrency:
   # commit gets its own group instead (a shared group would still let a
   # newer pending run replace an older pending one), so every main commit
   # runs to a verdict.
-  group: ci-${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  # A manual run must never cancel an automatic build for the same branch.
+  group: ${{ github.event_name == 'workflow_dispatch' && 'manual-' || '' }}ci-${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
